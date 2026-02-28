@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HASHGURU — Gestión de Campañas con Influencers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Bebas Neue', 'sans-serif'],
+            body: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            bg: '#060b14',
+            surface: '#0d1420',
+            border: '#1a2540',
+            emerald: '#00e87a',
+            coral: '#ff3e6c',
+            amber: '#f59e0b',
+            muted: '#4a5878',
+            dim: '#6b7a99',
+            text: '#e8edf5',
+          },
+          animation: {
+            'ticker': 'ticker 30s linear infinite',
+            'pulse-soft': 'pulse-soft 3s ease-in-out infinite',
+            'float': 'float 6s ease-in-out infinite',
+            'count-up': 'count-up 0.5s ease-out forwards',
+            'fade-up': 'fade-up 0.6s ease-out forwards',
+            'glow-emerald': 'glow-emerald 2s ease-in-out infinite alternate',
+          },
+          keyframes: {
+            ticker: { '0%': { transform: 'translateX(0)' }, '100%': { transform: 'translateX(-50%)' } },
+            'pulse-soft': { '0%,100%': { opacity: '1' }, '50%': { opacity: '0.5' } },
+            float: { '0%,100%': { transform: 'translateY(0px)' }, '50%': { transform: 'translateY(-12px)' } },
+            'fade-up': { 'from': { opacity: '0', transform: 'translateY(24px)' }, 'to': { opacity: '1', transform: 'translateY(0)' } },
+            'glow-emerald': { 'from': { boxShadow: '0 0 20px rgba(0,232,122,0.2)' }, 'to': { boxShadow: '0 0 40px rgba(0,232,122,0.5)' } },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { background: #060b14; color: #e8edf5; font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
+
+    /* Grid pattern background */
+    .grid-bg {
+      background-image:
+        linear-gradient(rgba(0,232,122,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,232,122,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    /* Noise overlay */
+    .noise::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* Glowing orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+    }
+
+    /* Ticker */
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: ticker 35s linear infinite;
+    }
+    .ticker-track:hover { animation-play-state: paused; }
+
+    /* Step connector */
+    .step-connector {
+      position: absolute;
+      top: 24px;
+      right: -50%;
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, #00e87a33, transparent);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #0d1420; }
+    ::-webkit-scrollbar-thumb { background: #00e87a44; border-radius: 2px; }
+
+    /* Reveal animation on scroll */
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* CTA button hover */
+    .btn-primary {
+      background: #00e87a;
+      color: #060b14;
+      font-weight: 700;
+      padding: 14px 32px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+      display: inline-block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.01em;
+    }
+    .btn-primary:hover {
+      background: #00ff87;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0,232,122,0.4);
+    }
+    .btn-ghost {
+      color: #e8edf5;
+      font-weight: 600;
+      padding: 14px 32px;
+      border-radius: 6px;
+      border: 1px solid #1a2540;
+      transition: all 0.2s ease;
+      display: inline-block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .btn-ghost:hover {
+      border-color: #00e87a44;
+      background: #00e87a0a;
+      transform: translateY(-2px);
+    }
+
+    /* Card hover */
+    .feature-card {
+      background: #0d1420;
+      border: 1px solid #1a2540;
+      border-radius: 12px;
+      padding: 28px;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #00e87a33, transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .feature-card:hover {
+      border-color: #00e87a33;
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 0 1px #00e87a11;
+    }
+    .feature-card:hover::before { opacity: 1; }
+
+    /* Dashboard mockup */
+    .dash-card {
+      background: #0d1420;
+      border: 1px solid #1a2540;
+      border-radius: 10px;
+    }
+
+    /* Metric accent bar */
+    .metric-bar {
+      height: 3px;
+      background: linear-gradient(90deg, #00e87a, #00e87a44);
+      border-radius: 2px;
+    }
+
+    /* Pricing card */
+    .pricing-card {
+      background: #0d1420;
+      border: 1px solid #1a2540;
+      border-radius: 16px;
+      padding: 40px 32px;
+      transition: all 0.3s ease;
+    }
+    .pricing-card.featured {
+      border-color: #00e87a44;
+      background: linear-gradient(135deg, #0d1420 0%, #0a1f14 100%);
+      box-shadow: 0 0 60px rgba(0,232,122,0.1);
+    }
+    .pricing-card:hover { transform: translateY(-6px); }
+
+    /* Tag pill */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.05em;
+    }
+
+    /* Gradient text */
+    .gradient-text {
+      background: linear-gradient(135deg, #00e87a 0%, #00d4ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .gradient-coral {
+      background: linear-gradient(135deg, #ff3e6c 0%, #ff8c42 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Number counter */
+    .counter { font-variant-numeric: tabular-nums; }
+
+    /* Divider line */
+    .h-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #1a2540, transparent);
+    }
+
+    /* WhatsApp bubble */
+    .wa-bubble {
+      background: #128c7e;
+      border-radius: 18px 18px 18px 4px;
+      padding: 12px 16px;
+      font-size: 13px;
+      max-width: 200px;
+      position: relative;
+    }
+    .wa-bubble.sent {
+      background: #075e54;
+      border-radius: 18px 18px 4px 18px;
+      margin-left: auto;
+    }
+    .wa-btn {
+      background: rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .wa-btn:hover { background: rgba(255,255,255,0.2); }
+    .wa-btn.accept { border-color: rgba(0,232,122,0.4); }
+    .wa-btn.reject { border-color: rgba(255,62,108,0.4); }
+
+    /* Progress bar */
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #00e87a, #00d4ff);
+      animation: progress-grow 2s ease-out forwards;
+    }
+    @keyframes progress-grow {
+      from { width: 0%; }
+      to { width: var(--target-width); }
+    }
+
+    /* Glassmorphism card */
+    .glass {
+      background: rgba(13, 20, 32, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+  </style>
+</head>
+<body class="noise">
+
+  <!-- ═══════════════════════════════════════════ TICKER BAR ══ -->
+  <div class="overflow-hidden bg-surface border-b border-border py-2">
+    <div class="ticker-track">
+      <div class="flex items-center gap-8 px-4" style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#4a5878;">
+        <span class="text-emerald">●</span> <span>CAMPAÑA_SKINCARE_MX <span class="text-emerald">+94% aceptación</span></span>
+        <span class="text-muted">│</span>
+        <span>INFLUENCERS_ACTIVOS <span class="text-amber">12,847</span></span>
+        <span class="text-muted">│</span>
+        <span>KPIs_EXTRAÍDOS_HOY <span class="text-emerald">3,291 imágenes</span></span>
+        <span class="text-muted">│</span>
+        <span>CUPO_FITNESS_COL <span class="text-coral">●</span> <span class="text-coral">COMPLETO</span></span>
+        <span class="text-muted">│</span>
+        <span>CAMPAÑAS_SIMULTÁNEAS <span class="text-emerald">143</span></span>
+        <span class="text-muted">│</span>
+        <span>MENSAJES_WA_ENVIADOS <span class="text-emerald">48,322 hoy</span></span>
+        <span class="text-muted">│</span>
+        <span>CAMPAÑA_BEAUTY_ARG <span class="text-emerald">+94% aceptación</span></span>
+        <span class="text-muted">│</span>
+        <span>INFLUENCERS_BASE <span class="text-amber">100K+</span></span>
+        <span class="text-muted">│</span>
+        <span>ENGAGEMENT_PROM <span class="text-emerald">7.4%</span></span>
+        <span class="text-muted">│</span>
+        <!-- Repeat for seamless loop -->
+        <span class="text-emerald">●</span> <span>CAMPAÑA_SKINCARE_MX <span class="text-emerald">+94% aceptación</span></span>
+        <span class="text-muted">│</span>
+        <span>INFLUENCERS_ACTIVOS <span class="text-amber">12,847</span></span>
+        <span class="text-muted">│</span>
+        <span>KPIs_EXTRAÍDOS_HOY <span class="text-emerald">3,291 imágenes</span></span>
+        <span class="text-muted">│</span>
+        <span>CUPO_FITNESS_COL <span class="text-coral">●</span> <span class="text-coral">COMPLETO</span></span>
+        <span class="text-muted">│</span>
+        <span>CAMPAÑAS_SIMULTÁNEAS <span class="text-emerald">143</span></span>
+        <span class="text-muted">│</span>
+        <span>MENSAJES_WA_ENVIADOS <span class="text-emerald">48,322 hoy</span></span>
+        <span class="text-muted">│</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ NAVBAR ══ -->
+  <nav class="sticky top-0 z-50 glass border-b border-border">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div style="width:32px; height:32px; background: linear-gradient(135deg,#00e87a,#00d4ff); border-radius:8px; display:flex; align-items:center; justify-content:center;">
+          <span style="font-family:'Bebas Neue'; font-size:18px; color:#060b14;">#</span>
+        </div>
+        <span style="font-family:'Bebas Neue'; font-size:22px; letter-spacing:0.05em;" class="gradient-text">HASHGURU</span>
+      </div>
+      <div class="hidden md:flex items-center gap-8" style="font-size:14px; font-weight:500; color:#6b7a99;">
+        <a href="#como-funciona" class="hover:text-text transition-colors">Cómo funciona</a>
+        <a href="#modulos" class="hover:text-text transition-colors">Módulos</a>
+        <a href="#metricas" class="hover:text-text transition-colors">Resultados</a>
+        <a href="#precios" class="hover:text-text transition-colors">Precios</a>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="#demo" class="btn-ghost text-sm py-2.5 px-5">Iniciar sesión</a>
+        <a href="#demo" class="btn-primary text-sm py-2.5 px-5">Solicitar Demo →</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════ HERO ══ -->
+  <section class="relative min-h-screen grid-bg flex items-center overflow-hidden pt-12 pb-24">
+    <!-- Orbs -->
+    <div class="orb" style="width:600px;height:600px;background:#00e87a;opacity:0.04;top:-100px;right:-100px;"></div>
+    <div class="orb" style="width:400px;height:400px;background:#ff3e6c;opacity:0.05;bottom:0;left:-150px;"></div>
+
+    <div class="max-w-7xl mx-auto px-6 w-full">
+      <div class="grid lg:grid-cols-2 gap-16 items-center">
+
+        <!-- Left: Copy -->
+        <div style="animation: fade-up 0.8s ease-out both;">
+          <div class="tag mb-6" style="background:#00e87a11; color:#00e87a; border: 1px solid #00e87a33;">
+            <span>▲</span> Gestión profesional de campañas con influencers
+          </div>
+
+          <h1 style="font-family:'Bebas Neue'; font-size:clamp(64px,8vw,96px); line-height:0.92; letter-spacing:-0.01em; margin-bottom:24px;">
+            <span class="block text-text">NOSOTROS</span>
+            <span class="block gradient-text">GESTIONAMOS</span>
+            <span class="block text-text">TU CAMPAÑA.</span>
+            <span class="block" style="color:#6b7a99;">TÚ VES LOS RESULTADOS.</span>
+          </h1>
+
+          <p style="font-size:18px; line-height:1.7; color:#6b7a99; max-width:480px; margin-bottom:36px;">
+            Definís el objetivo y el presupuesto.
+            Nosotros nos encargamos de todo lo demás —
+            <strong style="color:#e8edf5;">segmentación, WhatsApp, coordinación, KPIs y reporte</strong>
+            — de forma 100% automatizada.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-4 mb-12">
+            <a href="#demo" class="btn-primary text-base py-4 px-8">Cotizar mi campaña →</a>
+            <a href="#como-funciona" class="btn-ghost text-base py-4 px-8">Ver cómo trabajamos</a>
+          </div>
+
+          <!-- Trust signals -->
+          <div class="flex flex-wrap items-center gap-6" style="font-size:13px; color:#4a5878;">
+            <span class="flex items-center gap-2"><span style="color:#00e87a;">✓</span> Gestión end-to-end incluida</span>
+            <span class="flex items-center gap-2"><span style="color:#00e87a;">✓</span> Reporte en tiempo real</span>
+            <span class="flex items-center gap-2"><span style="color:#00e87a;">✓</span> Sin equipo interno necesario</span>
+          </div>
+        </div>
+
+        <!-- Right: Hero Video -->
+        <div style="animation: fade-up 0.8s ease-out 0.2s both; position:relative;">
+
+          <!-- Browser chrome frame -->
+          <div style="background:#0d1420; border:1px solid #1a2540; border-radius:14px; overflow:hidden; box-shadow: 0 40px 120px rgba(0,0,0,0.7), 0 0 0 1px #1a254088, 0 0 80px rgba(0,232,122,0.06);">
+
+            <!-- Browser top bar -->
+            <div style="padding:10px 16px; background:#0a1020; border-bottom:1px solid #1a2540; display:flex; align-items:center; gap:10px;">
+              <div style="display:flex;gap:6px;">
+                <div style="width:10px;height:10px;border-radius:50%;background:#ff3e6c44;border:1px solid #ff3e6c22;"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#f59e0b44;border:1px solid #f59e0b22;"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#00e87a44;border:1px solid #00e87a22;"></div>
+              </div>
+              <div style="flex:1; background:#060b14; border-radius:6px; padding:4px 12px; font-size:11px; font-family:'JetBrains Mono'; color:#4a5878; text-align:center;">
+                app.hashguru.io/campaigns/beauty-launch-latam
+              </div>
+              <span class="tag" style="background:#00e87a11;color:#00e87a;font-size:10px;border:1px solid #00e87a22;padding:3px 8px;">● EN VIVO</span>
+            </div>
+
+            <!-- Video -->
+            <div style="position:relative; aspect-ratio:16/9; background:#060b14; overflow:hidden;">
+              <video
+                id="heroVideo"
+                autoplay
+                loop
+                muted
+                playsinline
+                style="width:100%; height:100%; object-fit:cover; display:block;"
+              >
+                <source src="https://assets.cdn.filesafe.space/LkfSBtiKQRBvcEILtZlA/media/69a242ae917b4bee2b1d734f.mp4" type="video/mp4" />
+              </video>
+              <!-- Subtle vignette overlay -->
+              <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(6,11,20,0.5) 0%,transparent 40%);pointer-events:none;"></div>
+              <!-- Video controls row -->
+              <div style="position:absolute;bottom:12px;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:10;">
+                <!-- Play/Pause -->
+                <button
+                  id="playToggle"
+                  onclick="togglePlay()"
+                  style="background:rgba(6,11,20,0.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:7px 12px;display:flex;align-items:center;gap:6px;cursor:pointer;color:#e8edf5;font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:500;transition:all 0.2s;"
+                  onmouseover="this.style.background='rgba(0,232,122,0.15)';this.style.borderColor='rgba(0,232,122,0.4)'"
+                  onmouseout="this.style.background='rgba(6,11,20,0.75)';this.style.borderColor='rgba(255,255,255,0.15)'"
+                >
+                  <span id="playIcon" style="font-size:13px;">⏸</span>
+                  <span id="playLabel">Pausar</span>
+                </button>
+                <!-- Sound toggle -->
+                <button
+                  id="soundToggle"
+                  onclick="toggleSound()"
+                  style="background:rgba(6,11,20,0.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:7px 12px;display:flex;align-items:center;gap:6px;cursor:pointer;color:#e8edf5;font-size:12px;font-family:'JetBrains Mono',monospace;font-weight:500;transition:all 0.2s;"
+                  onmouseover="this.style.background='rgba(0,232,122,0.15)';this.style.borderColor='rgba(0,232,122,0.4)'"
+                  onmouseout="this.style.background='rgba(6,11,20,0.75)';this.style.borderColor='rgba(255,255,255,0.15)'"
+                >
+                  <span id="soundIcon" style="font-size:14px;">🔇</span>
+                  <span id="soundLabel">Sonido</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dashboard stats strip below video -->
+            <div style="padding:14px 16px; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; border-top:1px solid #1a2540;">
+              <div style="text-align:center;">
+                <div style="font-size:10px;color:#4a5878;font-family:'JetBrains Mono';margin-bottom:3px;">ALCANCE</div>
+                <div style="font-family:'Bebas Neue';font-size:22px;line-height:1;color:#e8edf5;">2.4M</div>
+                <div style="font-size:10px;color:#00e87a;">↑ +18%</div>
+              </div>
+              <div style="text-align:center; border-left:1px solid #1a2540; border-right:1px solid #1a2540;">
+                <div style="font-size:10px;color:#4a5878;font-family:'JetBrains Mono';margin-bottom:3px;">CUPO</div>
+                <div style="font-family:'Bebas Neue';font-size:22px;line-height:1;color:#e8edf5;">178/200</div>
+                <div style="font-size:10px;color:#f59e0b;">22 restantes</div>
+              </div>
+              <div style="text-align:center;">
+                <div style="font-size:10px;color:#4a5878;font-family:'JetBrains Mono';margin-bottom:3px;">ENGAGEMENT</div>
+                <div style="font-family:'Bebas Neue';font-size:22px;line-height:1;color:#e8edf5;">7.8%</div>
+                <div style="font-size:10px;color:#00e87a;">↑ +2.3%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating badge: IA procesando -->
+          <div style="position:absolute;bottom:-18px;left:-18px;background:#0d1420;border:1px solid #00e87a33;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 30px rgba(0,0,0,0.5);">
+            <div style="width:8px;height:8px;border-radius:50%;background:#00e87a;" class="animate-pulse-soft"></div>
+            <div>
+              <div style="font-size:10px;color:#4a5878;font-family:'JetBrains Mono';">IA ACTIVA</div>
+              <div style="font-size:12px;font-weight:600;color:#00e87a;">3,291 KPIs extraídos</div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ PAIN POINTS ══ -->
+  <section class="py-24 border-t border-border">
+    <div class="max-w-7xl mx-auto px-6">
+
+      <div class="grid lg:grid-cols-2 gap-16 items-start mb-20">
+        <!-- Left: header sticky -->
+        <div class="reveal lg:sticky lg:top-28">
+          <div class="tag mb-5" style="background:#ff3e6c11; color:#ff3e6c; border:1px solid #ff3e6c33;">El costo oculto</div>
+          <h2 style="font-family:'Bebas Neue'; font-size:clamp(48px,5vw,72px); line-height:0.95; margin-bottom:20px;">
+            Cada campaña<br/>
+            <span class="gradient-coral">sin automatizar</span><br/>
+            te drena recursos.
+          </h2>
+          <p style="color:#6b7a99; font-size:16px; line-height:1.7; margin-bottom:32px;">
+            No es solo tiempo perdido. Es dinero, oportunidades y cuentas que se van a otra agencia que opera más rápido.
+          </p>
+          <!-- Summary stat -->
+          <div style="background:#ff3e6c0a; border:1px solid #ff3e6c22; border-radius:12px; padding:20px 24px;">
+            <div style="font-family:'JetBrains Mono'; font-size:11px; color:#ff3e6c; margin-bottom:8px; letter-spacing:0.05em;">COSTO ESTIMADO POR CAMPAÑA MANUAL</div>
+            <div style="font-family:'Bebas Neue'; font-size:52px; line-height:1; color:#ff3e6c;">+80 horas</div>
+            <div style="font-size:13px; color:#4a5878; margin-top:6px;">de trabajo operativo que podrías eliminar hoy</div>
+          </div>
+        </div>
+
+        <!-- Right: pain rows -->
+        <div class="flex flex-col">
+
+          <div class="reveal" style="padding:28px 0; border-bottom:1px solid #1a2540;">
+            <div class="flex items-start gap-5">
+              <div style="min-width:72px;">
+                <div style="font-family:'Bebas Neue'; font-size:56px; line-height:1; color:#ff3e6c22; letter-spacing:-0.02em;">01</div>
+              </div>
+              <div>
+                <h3 style="font-weight:700; font-size:17px; margin-bottom:8px; color:#e8edf5;">WhatsApp copiado y pegado 200 veces</h3>
+                <p style="font-size:14px; color:#4a5878; line-height:1.7;">Tu equipo dedica horas a enviar el mismo mensaje uno por uno, sin tracking, sin confirmaciones automáticas y con errores humanos garantizados.</p>
+                <div class="flex items-center gap-3 mt-4">
+                  <div style="padding:6px 14px; background:#ff3e6c11; border:1px solid #ff3e6c22; border-radius:6px; font-size:12px; font-family:'JetBrains Mono'; color:#ff3e6c;">~14 horas / campaña</div>
+                  <div style="font-size:12px; color:#00e87a; display:flex; align-items:center; gap:4px;">→ <span style="font-family:'JetBrains Mono';">Con HASHGURU: 0 horas</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reveal" style="padding:28px 0; border-bottom:1px solid #1a2540; transition-delay:0.1s;">
+            <div class="flex items-start gap-5">
+              <div style="min-width:72px;">
+                <div style="font-family:'Bebas Neue'; font-size:56px; line-height:1; color:#ff3e6c22; letter-spacing:-0.02em;">02</div>
+              </div>
+              <div>
+                <h3 style="font-weight:700; font-size:17px; margin-bottom:8px; color:#e8edf5;">Control de cupos en una planilla que nadie actualiza</h3>
+                <p style="font-size:14px; color:#4a5878; line-height:1.7;">Confirmas influencers de más. Hay que rechazar a gente ya coordinada. La marca se incomoda. Todo por no tener un contador en tiempo real.</p>
+                <div class="flex items-center gap-3 mt-4">
+                  <div style="padding:6px 14px; background:#ff3e6c11; border:1px solid #ff3e6c22; border-radius:6px; font-size:12px; font-family:'JetBrains Mono'; color:#ff3e6c;">Errores en 7 de 10 campañas</div>
+                  <div style="font-size:12px; color:#00e87a; display:flex; align-items:center; gap:4px;">→ <span style="font-family:'JetBrains Mono';">Cupo automático</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reveal" style="padding:28px 0; border-bottom:1px solid #1a2540; transition-delay:0.2s;">
+            <div class="flex items-start gap-5">
+              <div style="min-width:72px;">
+                <div style="font-family:'Bebas Neue'; font-size:56px; line-height:1; color:#ff3e6c22; letter-spacing:-0.02em;">03</div>
+              </div>
+              <div>
+                <h3 style="font-weight:700; font-size:17px; margin-bottom:8px; color:#e8edf5;">Persiguiendo screenshots por semanas</h3>
+                <p style="font-size:14px; color:#4a5878; line-height:1.7;">Post campaña tu equipo chatea con 200 influencers pidiendo capturas. El reporte llega 5 días tarde. La marca pierde confianza.</p>
+                <div class="flex items-center gap-3 mt-4">
+                  <div style="padding:6px 14px; background:#ff3e6c11; border:1px solid #ff3e6c22; border-radius:6px; font-size:12px; font-family:'JetBrains Mono'; color:#ff3e6c;">~40 horas de seguimiento</div>
+                  <div style="font-size:12px; color:#00e87a; display:flex; align-items:center; gap:4px;">→ <span style="font-family:'JetBrains Mono';">Formulario automático</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reveal" style="padding:28px 0; border-bottom:1px solid #1a2540; transition-delay:0.3s;">
+            <div class="flex items-start gap-5">
+              <div style="min-width:72px;">
+                <div style="font-family:'Bebas Neue'; font-size:56px; line-height:1; color:#ff3e6c22; letter-spacing:-0.02em;">04</div>
+              </div>
+              <div>
+                <h3 style="font-weight:700; font-size:17px; margin-bottom:8px; color:#e8edf5;">KPIs ingresados a mano, con errores</h3>
+                <p style="font-size:14px; color:#4a5878; line-height:1.7;">Alguien del equipo transcribe manualmente los números de cada captura. Error humano del 15-20%. El cliente recibe datos incorrectos.</p>
+                <div class="flex items-center gap-3 mt-4">
+                  <div style="padding:6px 14px; background:#ff3e6c11; border:1px solid #ff3e6c22; border-radius:6px; font-size:12px; font-family:'JetBrains Mono'; color:#ff3e6c;">15-20% error de transcripción</div>
+                  <div style="font-size:12px; color:#00e87a; display:flex; align-items:center; gap:4px;">→ <span style="font-family:'JetBrains Mono';">IA extrae en 0.8s</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reveal" style="padding:28px 0; transition-delay:0.4s;">
+            <div class="flex items-start gap-5">
+              <div style="min-width:72px;">
+                <div style="font-family:'Bebas Neue'; font-size:56px; line-height:1; color:#ff3e6c22; letter-spacing:-0.02em;">05</div>
+              </div>
+              <div>
+                <h3 style="font-weight:700; font-size:17px; margin-bottom:8px; color:#e8edf5;">Reportes que no convencen a la marca</h3>
+                <p style="font-size:14px; color:#4a5878; line-height:1.7;">Presentas un PDF con capturas de pantalla. La marca pide algo más profesional. Pierdes la renovación.</p>
+                <div class="flex items-center gap-3 mt-4">
+                  <div style="padding:6px 14px; background:#ff3e6c11; border:1px solid #ff3e6c22; border-radius:6px; font-size:12px; font-family:'JetBrains Mono'; color:#ff3e6c;">Pérdida de renovaciones</div>
+                  <div style="font-size:12px; color:#00e87a; display:flex; align-items:center; gap:4px;">→ <span style="font-family:'JetBrains Mono';">Dashboard en vivo</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ HOW IT WORKS ══ -->
+  <section id="como-funciona" class="py-24 border-t border-border grid-bg">
+    <div class="max-w-7xl mx-auto px-6">
+
+      <div class="max-w-3xl mx-auto text-center mb-16 reveal">
+        <div class="tag mb-4" style="background:#00e87a11; color:#00e87a; border:1px solid #00e87a33;">Lo que hacemos por ti</div>
+        <h2 style="font-family:'Bebas Neue'; font-size:clamp(40px,5vw,60px); line-height:1; margin-bottom:16px;">
+          Cómo gestionamos<br/>
+          <span class="gradient-text">tu campaña de principio a fin</span>
+        </h2>
+      </div>
+
+      <!-- Flow steps -->
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <div class="reveal feature-card">
+          <div class="flex items-start gap-4">
+            <div style="min-width:48px;height:48px;background:linear-gradient(135deg,#00e87a22,#00e87a11);border:1px solid #00e87a33;border-radius:12px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-family:'Bebas Neue';font-size:24px;color:#00e87a;">01</span>
+            </div>
+            <div>
+              <h3 style="font-weight:700;font-size:15px;margin-bottom:8px;">Base de datos de influencers</h3>
+              <p style="font-size:13px;color:#4a5878;line-height:1.6;">Carga vía CSV/Excel o conecta tu CRM. Campos completos: nombre, Instagram, teléfono, tags, categoría.</p>
+              <div class="flex flex-wrap gap-1 mt-3">
+                <span class="tag" style="background:#0d1420;color:#6b7a99;font-size:10px;border:1px solid #1a2540;">CSV</span>
+                <span class="tag" style="background:#0d1420;color:#6b7a99;font-size:10px;border:1px solid #1a2540;">Excel</span>
+                <span class="tag" style="background:#0d1420;color:#6b7a99;font-size:10px;border:1px solid #1a2540;">API</span>
+                <span class="tag" style="background:#0d1420;color:#6b7a99;font-size:10px;border:1px solid #1a2540;">CRM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.1s;">
+          <div class="flex items-start gap-4">
+            <div style="min-width:48px;height:48px;background:linear-gradient(135deg,#00d4ff22,#00d4ff11);border:1px solid #00d4ff33;border-radius:12px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-family:'Bebas Neue';font-size:24px;color:#00d4ff;">02</span>
+            </div>
+            <div>
+              <h3 style="font-weight:700;font-size:15px;margin-bottom:8px;">Segmentación inteligente</h3>
+              <p style="font-size:13px;color:#4a5878;line-height:1.6;">Filtra por tags, categoría, campañas previas. Crea clusters guardados como "Beauty + México + Micro".</p>
+              <div class="flex flex-wrap gap-1 mt-3">
+                <span class="tag" style="background:#00e87a11;color:#00e87a;font-size:10px;border:1px solid #00e87a22;">Beauty+MX</span>
+                <span class="tag" style="background:#00e87a11;color:#00e87a;font-size:10px;border:1px solid #00e87a22;">Fitness+20K</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.2s;">
+          <div class="flex items-start gap-4">
+            <div style="min-width:48px;height:48px;background:linear-gradient(135deg,#a855f722,#a855f711);border:1px solid #a855f733;border-radius:12px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-family:'Bebas Neue';font-size:24px;color:#a855f7;">03</span>
+            </div>
+            <div>
+              <h3 style="font-weight:700;font-size:15px;margin-bottom:8px;">Invitación masiva por WhatsApp</h3>
+              <p style="font-size:13px;color:#4a5878;line-height:1.6;">Envío controlado con botones interactivos. Los influencers responden directamente: Aceptar, Rechazar o pedir más info.</p>
+              <!-- WA mini mockup -->
+              <div style="background:#128c7e22;border-radius:8px;padding:10px;margin-top:10px;border:1px solid #128c7e33;">
+                <div style="font-size:11px;color:#6b7a99;font-family:'JetBrains Mono';margin-bottom:6px;">WhatsApp Business API</div>
+                <div class="wa-bubble" style="font-size:11px;background:#128c7e44;">
+                  Hola @laurita 👋 Te invitamos a participar en nuestra campaña Beauty Launch. ¡Cupo limitado!
+                </div>
+                <div class="flex gap-2 mt-2">
+                  <span class="wa-btn accept" style="font-size:10px;color:#00e87a;">✅ Acepto</span>
+                  <span class="wa-btn reject" style="font-size:10px;color:#ff3e6c;">❌ No puedo</span>
+                  <span class="wa-btn" style="font-size:10px;color:#f59e0b;">ℹ Info</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.3s;">
+          <div class="flex items-start gap-4">
+            <div style="min-width:48px;height:48px;background:linear-gradient(135deg,#f59e0b22,#f59e0b11);border:1px solid #f59e0b33;border-radius:12px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-family:'Bebas Neue';font-size:24px;color:#f59e0b;">04</span>
+            </div>
+            <div>
+              <h3 style="font-weight:700;font-size:15px;margin-bottom:8px;">Control de cupo + Coordinación</h3>
+              <p style="font-size:13px;color:#4a5878;line-height:1.6;">El sistema cuenta aceptaciones en tiempo real. Al alcanzar la cuota: envío detenido automáticamente. Los confirmados reciben brief, scripts y guía creativa.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.4s;">
+          <div class="flex items-start gap-4">
+            <div style="min-width:48px;height:48px;background:linear-gradient(135deg,#ff3e6c22,#ff3e6c11);border:1px solid #ff3e6c33;border-radius:12px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-family:'Bebas Neue';font-size:24px;color:#ff3e6c;">05</span>
+            </div>
+            <div>
+              <h3 style="font-weight:700;font-size:15px;margin-bottom:8px;">Recolección automática de KPIs</h3>
+              <p style="font-size:13px;color:#4a5878;line-height:1.6;">Post publicación, el influencer sube capturas de métricas. El sistema envía el formulario automáticamente.</p>
+              <div class="flex flex-wrap gap-1 mt-3">
+                <span class="tag" style="background:#0d1420;color:#6b7a99;font-size:10px;border:1px solid #1a2540;">Instagram</span>
+                <span class="tag" style="background:#0d1420;color:#6b7a99;font-size:10px;border:1px solid #1a2540;">TikTok</span>
+                <span class="tag" style="background:#0d1420;color:#6b7a99;font-size:10px;border:1px solid #1a2540;">YouTube</span>
+                <span class="tag" style="background:#0d1420;color:#6b7a99;font-size:10px;border:1px solid #1a2540;">Facebook</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.5s; border-color:#00e87a33;">
+          <div class="flex items-start gap-4">
+            <div style="min-width:48px;height:48px;background:linear-gradient(135deg,#00e87a,#00d4ff);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-family:'Bebas Neue';font-size:24px;color:#060b14;">06</span>
+            </div>
+            <div>
+              <h3 style="font-weight:700;font-size:15px;margin-bottom:8px;">IA extrae métricas + Reporte live</h3>
+              <p style="font-size:13px;color:#4a5878;line-height:1.6;">Visión computacional detecta Likes, Comentarios, Views, Alcance de las capturas. Dashboard en tiempo real listo para la marca.</p>
+              <div class="mt-3 p-2" style="background:#00e87a11;border-radius:6px;border:1px solid #00e87a22;">
+                <div style="font-size:10px;font-family:'JetBrains Mono';color:#00e87a;">✓ Imagen procesada · 0.8s · Confianza 98.4%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ MODULES / FEATURES ══ -->
+  <section id="modulos" class="py-24 border-t border-border">
+    <div class="max-w-7xl mx-auto px-6">
+
+      <div class="max-w-3xl mx-auto text-center mb-16 reveal">
+        <div class="tag mb-4" style="background:#00e87a11; color:#00e87a; border:1px solid #00e87a33;">Módulos del sistema</div>
+        <h2 style="font-family:'Bebas Neue'; font-size:clamp(40px,5vw,60px); line-height:1; margin-bottom:16px;">
+          Todo lo que necesitas<br/><span class="gradient-text">en un solo lugar</span>
+        </h2>
+        <p style="color:#6b7a99; font-size:16px; line-height:1.7;">6 módulos integrados. Un único ecosistema. Cero fricciones.</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+        <div class="reveal feature-card">
+          <div style="width:44px;height:44px;background:#00e87a11;border:1px solid #00e87a22;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;">🗂️</div>
+          <div class="tag mb-3" style="background:#00e87a11;color:#00e87a;font-size:10px;border:1px solid #00e87a22;">Módulo 1</div>
+          <h3 style="font-weight:700;font-size:16px;margin-bottom:8px;">Gestión de Base de Datos</h3>
+          <p style="font-size:13px;color:#4a5878;line-height:1.6;">Centraliza tu universo de influencers. Carga masiva por CSV/Excel o conecta vía API. Búsqueda, filtros y organización avanzada.</p>
+          <div class="metric-bar mt-4"></div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.1s;">
+          <div style="width:44px;height:44px;background:#00d4ff11;border:1px solid #00d4ff22;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;">🎯</div>
+          <div class="tag mb-3" style="background:#00d4ff11;color:#00d4ff;font-size:10px;border:1px solid #00d4ff22;">Módulo 2</div>
+          <h3 style="font-weight:700;font-size:16px;margin-bottom:8px;">Segmentación y Clusterización</h3>
+          <p style="font-size:13px;color:#4a5878;line-height:1.6;">Filtra por tags, categoría, historial de campañas, seguidores. Guarda segmentos dinámicos y reutilízalos.</p>
+          <div class="metric-bar mt-4" style="background:linear-gradient(90deg,#00d4ff,#00d4ff44);"></div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.2s;">
+          <div style="width:44px;height:44px;background:#a855f711;border:1px solid #a855f722;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;">📱</div>
+          <div class="tag mb-3" style="background:#a855f711;color:#a855f7;font-size:10px;border:1px solid #a855f722;">Módulo 3</div>
+          <h3 style="font-weight:700;font-size:16px;margin-bottom:8px;">WhatsApp Interactivo</h3>
+          <p style="font-size:13px;color:#4a5878;line-height:1.6;">Envíos masivos con botones nativos. Control de cupo en tiempo real. Lista de espera automática cuando el cupo se completa.</p>
+          <div class="metric-bar mt-4" style="background:linear-gradient(90deg,#a855f7,#a855f744);"></div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.3s;">
+          <div style="width:44px;height:44px;background:#f59e0b11;border:1px solid #f59e0b22;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;">📨</div>
+          <div class="tag mb-3" style="background:#f59e0b11;color:#f59e0b;font-size:10px;border:1px solid #f59e0b22;">Módulo 4</div>
+          <h3 style="font-weight:700;font-size:16px;margin-bottom:8px;">Gestión Post Aceptación</h3>
+          <p style="font-size:13px;color:#4a5878;line-height:1.6;">Onboarding automático: brief, scripts, guía creativa. Recordatorios programados antes y después de la publicación.</p>
+          <div class="metric-bar mt-4" style="background:linear-gradient(90deg,#f59e0b,#f59e0b44);"></div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.4s;">
+          <div style="width:44px;height:44px;background:#ff3e6c11;border:1px solid #ff3e6c22;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;">🤖</div>
+          <div class="tag mb-3" style="background:#ff3e6c11;color:#ff3e6c;font-size:10px;border:1px solid #ff3e6c22;">Módulo 5</div>
+          <h3 style="font-weight:700;font-size:16px;margin-bottom:8px;">IA de Extracción de KPIs</h3>
+          <p style="font-size:13px;color:#4a5878;line-height:1.6;">Visión computacional analiza capturas de métricas. Extrae automáticamente: Likes, Comentarios, Shares, Views, Alcance, Guardados.</p>
+          <div class="metric-bar mt-4" style="background:linear-gradient(90deg,#ff3e6c,#ff3e6c44);"></div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.5s;">
+          <div style="width:44px;height:44px;background:#00e87a11;border:1px solid #00e87a22;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:16px;">📡</div>
+          <div class="tag mb-3" style="background:#00e87a11;color:#00e87a;font-size:10px;border:1px solid #00e87a22;">Módulo 6</div>
+          <h3 style="font-weight:700;font-size:16px;margin-bottom:8px;">Dashboard en Tiempo Real</h3>
+          <p style="font-size:13px;color:#4a5878;line-height:1.6;">WebSockets para actualización instantánea. KPIs acumulados, engagement, costo por resultado, comparativa por segmento.</p>
+          <div class="metric-bar mt-4"></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ METRICS / IMPACT ══ -->
+  <section id="metricas" class="py-24 border-t border-border" style="background: linear-gradient(180deg, #060b14 0%, #0a1a0e 50%, #060b14 100%);">
+    <div class="max-w-7xl mx-auto px-6">
+
+      <div class="max-w-3xl mx-auto text-center mb-16 reveal">
+        <div class="tag mb-4" style="background:#00e87a11; color:#00e87a; border:1px solid #00e87a33;">Resultados reales</div>
+        <h2 style="font-family:'Bebas Neue'; font-size:clamp(40px,5vw,60px); line-height:1; margin-bottom:16px;">
+          Números que<br/><span class="gradient-text">hablan por sí solos</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+        <div class="reveal text-center">
+          <div style="font-family:'Bebas Neue'; font-size:clamp(56px,7vw,80px); line-height:1; color:#00e87a;" class="counter" data-target="100000">100K+</div>
+          <div style="font-size:14px; color:#6b7a99; margin-top:4px;">Influencers en base</div>
+          <div style="font-size:11px; font-family:'JetBrains Mono'; color:#00e87a33; margin-top:4px;">multi-tenant</div>
+        </div>
+        <div class="reveal text-center" style="transition-delay:0.1s;">
+          <div style="font-family:'Bebas Neue'; font-size:clamp(56px,7vw,80px); line-height:1; color:#00d4ff;" class="counter">100+</div>
+          <div style="font-size:14px; color:#6b7a99; margin-top:4px;">Campañas simultáneas</div>
+          <div style="font-size:11px; font-family:'JetBrains Mono'; color:#00d4ff33; margin-top:4px;">por agencia</div>
+        </div>
+        <div class="reveal text-center" style="transition-delay:0.2s;">
+          <div style="font-family:'Bebas Neue'; font-size:clamp(56px,7vw,80px); line-height:1; color:#f59e0b;" class="counter">94%</div>
+          <div style="font-size:14px; color:#6b7a99; margin-top:4px;">Tasa de aceptación</div>
+          <div style="font-size:11px; font-family:'JetBrains Mono'; color:#f59e0b33; margin-top:4px;">promedio campaña</div>
+        </div>
+        <div class="reveal text-center" style="transition-delay:0.3s;">
+          <div style="font-family:'Bebas Neue'; font-size:clamp(56px,7vw,80px); line-height:1; color:#ff3e6c;" class="counter">-80%</div>
+          <div style="font-size:14px; color:#6b7a99; margin-top:4px;">Tiempo operativo</div>
+          <div style="font-size:11px; font-family:'JetBrains Mono'; color:#ff3e6c33; margin-top:4px;">vs. gestión manual</div>
+        </div>
+      </div>
+
+      <!-- Comparison table -->
+      <div class="reveal grid md:grid-cols-2 gap-6">
+        <div class="feature-card" style="border-color:#ff3e6c22;">
+          <div class="tag mb-5" style="background:#ff3e6c11;color:#ff3e6c;border:1px solid #ff3e6c22;">Sin HASHGURU</div>
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-3"><span style="color:#ff3e6c;">✕</span><span style="font-size:14px;color:#4a5878;">3-5 días para llenar cupo de 200 influencers</span></div>
+            <div class="flex items-center gap-3"><span style="color:#ff3e6c;">✕</span><span style="font-size:14px;color:#4a5878;">1 semana para armar el reporte final</span></div>
+            <div class="flex items-center gap-3"><span style="color:#ff3e6c;">✕</span><span style="font-size:14px;color:#4a5878;">Sin trazabilidad de quién respondió qué</span></div>
+            <div class="flex items-center gap-3"><span style="color:#ff3e6c;">✕</span><span style="font-size:14px;color:#4a5878;">KPIs ingresados a mano con errores</span></div>
+            <div class="flex items-center gap-3"><span style="color:#ff3e6c;">✕</span><span style="font-size:14px;color:#4a5878;">Cada campaña se reinventa desde cero</span></div>
+          </div>
+        </div>
+        <div class="feature-card" style="border-color:#00e87a33; background: linear-gradient(135deg,#0d1420,#0a1f14);">
+          <div class="tag mb-5" style="background:#00e87a11;color:#00e87a;border:1px solid #00e87a22;">Con HASHGURU</div>
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-3"><span style="color:#00e87a;">✓</span><span style="font-size:14px;color:#e8edf5;">Cupo completado en horas con envío automático</span></div>
+            <div class="flex items-center gap-3"><span style="color:#00e87a;">✓</span><span style="font-size:14px;color:#e8edf5;">Reporte disponible en tiempo real</span></div>
+            <div class="flex items-center gap-3"><span style="color:#00e87a;">✓</span><span style="font-size:14px;color:#e8edf5;">Historial completo de cada influencer</span></div>
+            <div class="flex items-center gap-3"><span style="color:#00e87a;">✓</span><span style="font-size:14px;color:#e8edf5;">IA extrae métricas de imágenes en segundos</span></div>
+            <div class="flex items-center gap-3"><span style="color:#00e87a;">✓</span><span style="font-size:14px;color:#e8edf5;">Templates y segmentos reutilizables</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ SOCIAL PROOF ══ -->
+  <section class="py-24 border-t border-border">
+    <div class="max-w-7xl mx-auto px-6">
+
+      <div class="max-w-3xl mx-auto text-center mb-16 reveal">
+        <div class="tag mb-4" style="background:#00e87a11; color:#00e87a; border:1px solid #00e87a33;">Agencias que confían</div>
+        <h2 style="font-family:'Bebas Neue'; font-size:clamp(40px,5vw,56px); line-height:1;">
+          Lo que dicen nuestros<br/><span class="gradient-text">clientes</span>
+        </h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5">
+
+        <div class="reveal feature-card">
+          <div class="flex items-center gap-1 mb-4">
+            <span style="color:#f59e0b;font-size:14px;">★★★★★</span>
+          </div>
+          <p style="font-size:14px;color:#6b7a99;line-height:1.7;margin-bottom:16px;">
+            "Antes tardábamos una semana en cerrar el cupo de una campaña de 150 influencers. Con HASHGURU lo hacemos en menos de 24 horas."
+          </p>
+          <div class="flex items-center gap-3">
+            <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#ff3e6c,#f59e0b);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:white;">AC</div>
+            <div>
+              <div style="font-weight:600;font-size:13px;">Andrea Casas</div>
+              <div style="font-size:11px;color:#4a5878;font-family:'JetBrains Mono';">Campaign Manager · Agencia Nova</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.1s; border-color:#00e87a22;">
+          <div class="flex items-center gap-1 mb-4">
+            <span style="color:#f59e0b;font-size:14px;">★★★★★</span>
+          </div>
+          <p style="font-size:14px;color:#6b7a99;line-height:1.7;margin-bottom:16px;">
+            "El módulo de IA para extraer KPIs nos cambió la vida. Los clientes ahora reciben reportes con datos verificables el mismo día del cierre."
+          </p>
+          <div class="flex items-center gap-3">
+            <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#00e87a,#00d4ff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#060b14;">RF</div>
+            <div>
+              <div style="font-weight:600;font-size:13px;">Roberto Fuentes</div>
+              <div style="font-size:11px;color:#4a5878;font-family:'JetBrains Mono';">Brand Manager · TrendLab MX</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal feature-card" style="transition-delay:0.2s;">
+          <div class="flex items-center gap-1 mb-4">
+            <span style="color:#f59e0b;font-size:14px;">★★★★★</span>
+          </div>
+          <p style="font-size:14px;color:#6b7a99;line-height:1.7;margin-bottom:16px;">
+            "Manejamos 100,000 influencers en nuestra base y 40 campañas activas en simultáneo. HASHGURU es la única plataforma que lo aguanta sin problemas."
+          </p>
+          <div class="flex items-center gap-3">
+            <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#a855f7,#3b82f6);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:white;">ML</div>
+            <div>
+              <div style="font-weight:600;font-size:13px;">Marcela Lozano</div>
+              <div style="font-size:11px;color:#4a5878;font-family:'JetBrains Mono';">Directora · Influencers.co ARG</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ PRICING ══ -->
+  <section id="precios" class="py-24 border-t border-border grid-bg">
+    <div class="max-w-7xl mx-auto px-6">
+
+      <div class="max-w-3xl mx-auto text-center mb-6 reveal">
+        <div class="tag mb-4" style="background:#00e87a11; color:#00e87a; border:1px solid #00e87a33;">Por campaña</div>
+        <h2 style="font-family:'Bebas Neue'; font-size:clamp(40px,5vw,60px); line-height:1; margin-bottom:16px;">
+          Tú defines el objetivo.<br/><span class="gradient-text">Nosotros ejecutamos todo.</span>
+        </h2>
+        <p style="color:#6b7a99; font-size:16px; max-width:520px; margin:0 auto; line-height:1.7;">
+          Cada campaña incluye gestión completa: segmentación, WhatsApp, coordinación, recolección de KPIs con IA y dashboard en tiempo real para tu cliente.
+        </p>
+      </div>
+
+      <!-- What's always included banner -->
+      <div class="reveal max-w-5xl mx-auto mb-12">
+        <div style="background:#00e87a08; border:1px solid #00e87a22; border-radius:12px; padding:20px 28px;">
+          <div style="font-size:11px; font-family:'JetBrains Mono'; color:#00e87a; letter-spacing:0.05em; margin-bottom:12px;">INCLUIDO EN TODAS LAS CAMPAÑAS</div>
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div style="text-align:center; font-size:12px; color:#6b7a99;">
+              <div style="font-size:18px; margin-bottom:4px;">🎯</div>Segmentación de influencers
+            </div>
+            <div style="text-align:center; font-size:12px; color:#6b7a99;">
+              <div style="font-size:18px; margin-bottom:4px;">📱</div>Invitación por WhatsApp
+            </div>
+            <div style="text-align:center; font-size:12px; color:#6b7a99;">
+              <div style="font-size:18px; margin-bottom:4px;">📋</div>Brief y coordinación
+            </div>
+            <div style="text-align:center; font-size:12px; color:#6b7a99;">
+              <div style="font-size:18px; margin-bottom:4px;">🤖</div>KPIs con IA
+            </div>
+            <div style="text-align:center; font-size:12px; color:#6b7a99;">
+              <div style="font-size:18px; margin-bottom:4px;">📡</div>Dashboard en vivo
+            </div>
+            <div style="text-align:center; font-size:12px; color:#6b7a99;">
+              <div style="font-size:18px; margin-bottom:4px;">📊</div>Reporte ejecutivo
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
+
+        <!-- Micro -->
+        <div class="reveal pricing-card">
+          <div class="tag mb-4" style="background:#0d1420;color:#6b7a99;font-size:11px;border:1px solid #1a2540;">MICRO</div>
+          <div style="font-size:13px; color:#4a5878; margin-bottom:8px; font-family:'JetBrains Mono';">Hasta</div>
+          <div style="font-family:'Bebas Neue';font-size:56px;line-height:1;margin-bottom:2px;color:#e8edf5;">50</div>
+          <div style="font-size:13px; color:#6b7a99; margin-bottom:16px;">influencers por campaña</div>
+          <p style="font-size:13px;color:#4a5878;margin-bottom:20px;line-height:1.5; padding-bottom:20px; border-bottom:1px solid #1a2540;">Activaciones focalizadas, lanzamientos de prueba y campañas nicho.</p>
+          <div class="flex flex-col gap-2 mb-6" style="font-size:13px;">
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Gestión end-to-end</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Control de cupo</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Reporte básico</span></div>
+          </div>
+          <a href="#demo" class="btn-ghost text-sm py-3 px-4 block text-center">Cotizar →</a>
+        </div>
+
+        <!-- Estándar — featured -->
+        <div class="reveal pricing-card featured" style="transition-delay:0.1s;">
+          <div class="flex items-center justify-between mb-4">
+            <div class="tag" style="background:#00e87a11;color:#00e87a;font-size:11px;border:1px solid #00e87a22;">ESTÁNDAR</div>
+            <div class="tag" style="background:#f59e0b11;color:#f59e0b;font-size:10px;border:1px solid #f59e0b22;">MÁS PEDIDO</div>
+          </div>
+          <div style="font-size:13px; color:#4a5878; margin-bottom:8px; font-family:'JetBrains Mono';">Hasta</div>
+          <div style="font-family:'Bebas Neue';font-size:56px;line-height:1;margin-bottom:2px;" class="gradient-text">200</div>
+          <div style="font-size:13px; color:#6b7a99; margin-bottom:16px;">influencers por campaña</div>
+          <p style="font-size:13px;color:#4a5878;margin-bottom:20px;line-height:1.5; padding-bottom:20px; border-bottom:1px solid #00e87a22;">La campaña ideal para lanzamientos de marca y activaciones masivas.</p>
+          <div class="flex flex-col gap-2 mb-6" style="font-size:13px;">
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#e8edf5;">Todo de Micro</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#e8edf5;">IA extracción de KPIs</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#e8edf5;">Dashboard cliente</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#e8edf5;">Segmentación avanzada</span></div>
+          </div>
+          <a href="#demo" class="btn-primary text-sm py-3 px-4 block text-center">Cotizar campaña →</a>
+        </div>
+
+        <!-- Pro -->
+        <div class="reveal pricing-card" style="transition-delay:0.2s;">
+          <div class="tag mb-4" style="background:#00d4ff11;color:#00d4ff;font-size:11px;border:1px solid #00d4ff22;">PRO</div>
+          <div style="font-size:13px; color:#4a5878; margin-bottom:8px; font-family:'JetBrains Mono';">Hasta</div>
+          <div style="font-family:'Bebas Neue';font-size:56px;line-height:1;margin-bottom:2px;color:#00d4ff;">500</div>
+          <div style="font-size:13px; color:#6b7a99; margin-bottom:16px;">influencers por campaña</div>
+          <p style="font-size:13px;color:#4a5878;margin-bottom:20px;line-height:1.5; padding-bottom:20px; border-bottom:1px solid #1a2540;">Campañas de alto alcance para marcas con ambición regional.</p>
+          <div class="flex flex-col gap-2 mb-6" style="font-size:13px;">
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Todo de Estándar</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Multi-plataforma</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Reporte ejecutivo premium</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Account manager dedicado</span></div>
+          </div>
+          <a href="#demo" class="btn-ghost text-sm py-3 px-4 block text-center">Cotizar →</a>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="reveal pricing-card" style="transition-delay:0.3s;">
+          <div class="tag mb-4" style="background:#a855f711;color:#a855f7;font-size:11px;border:1px solid #a855f722;">ENTERPRISE</div>
+          <div style="font-size:13px; color:#4a5878; margin-bottom:8px; font-family:'JetBrains Mono';">Más de</div>
+          <div style="font-family:'Bebas Neue';font-size:56px;line-height:1;margin-bottom:2px;color:#a855f7;">500+</div>
+          <div style="font-size:13px; color:#6b7a99; margin-bottom:16px;">influencers por campaña</div>
+          <p style="font-size:13px;color:#4a5878;margin-bottom:20px;line-height:1.5; padding-bottom:20px; border-bottom:1px solid #1a2540;">Operaciones masivas, múltiples campañas simultáneas y marcas internacionales.</p>
+          <div class="flex flex-col gap-2 mb-6" style="font-size:13px;">
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Todo de Pro</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Campañas simultáneas</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Integración con CRM</span></div>
+            <div class="flex items-center gap-2"><span style="color:#00e87a;">✓</span><span style="color:#6b7a99;">Cotización a medida</span></div>
+          </div>
+          <a href="#demo" class="btn-ghost text-sm py-3 px-4 block text-center">Hablar con nosotros →</a>
+        </div>
+
+      </div>
+
+      <!-- Bottom note -->
+      <div class="reveal max-w-2xl mx-auto text-center mt-10">
+        <p style="font-size:13px; color:#4a5878; line-height:1.7;">
+          ¿No sabés cuántos influencers necesitás?
+          <a href="#demo" style="color:#00e87a; text-decoration:none; font-weight:600;">Hablemos →</a>
+          te ayudamos a dimensionar la campaña según tu objetivo y presupuesto.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ FINAL CTA ══ -->
+  <section id="demo" class="py-32 border-t border-border relative overflow-hidden">
+    <div class="orb" style="width:800px;height:800px;background:#00e87a;opacity:0.04;top:50%;left:50%;transform:translate(-50%,-50%);"></div>
+    <div class="max-w-3xl mx-auto px-6 text-center relative z-10">
+      <div class="reveal">
+        <div class="tag mb-6" style="background:#00e87a11; color:#00e87a; border:1px solid #00e87a33; display:inline-flex;">
+          Cotización gratuita · Sin compromiso
+        </div>
+        <h2 style="font-family:'Bebas Neue'; font-size:clamp(52px,7vw,88px); line-height:0.95; margin-bottom:24px;">
+          <span class="text-text">CONTANOS</span><br/>
+          <span class="gradient-text">TU PRÓXIMA</span><br/>
+          <span class="text-text">CAMPAÑA.</span><br/>
+          <span style="color:#4a5878;">NOSOTROS LA EJECUTAMOS.</span>
+        </h2>
+        <p style="font-size:18px;color:#6b7a99;line-height:1.7;margin-bottom:40px;max-width:500px;margin-left:auto;margin-right:auto;">
+          Completá el formulario y en menos de 24 horas te enviamos una propuesta con el alcance, tiempos y presupuesto estimado para tu campaña.
+        </p>
+
+        <!-- CTA form -->
+        <div style="background:#0d1420;border:1px solid #1a2540;border-radius:16px;padding:32px;" class="animate-glow-emerald">
+          <div class="grid md:grid-cols-2 gap-4 mb-4">
+            <input type="text" placeholder="Tu nombre" style="background:#060b14;border:1px solid #1a2540;border-radius:8px;padding:14px 16px;color:#e8edf5;font-size:14px;font-family:'Plus Jakarta Sans';outline:none;width:100%;transition:border-color 0.2s;" onfocus="this.style.borderColor='#00e87a44'" onblur="this.style.borderColor='#1a2540'" />
+            <input type="email" placeholder="Email de trabajo" style="background:#060b14;border:1px solid #1a2540;border-radius:8px;padding:14px 16px;color:#e8edf5;font-size:14px;font-family:'Plus Jakarta Sans';outline:none;width:100%;transition:border-color 0.2s;" onfocus="this.style.borderColor='#00e87a44'" onblur="this.style.borderColor='#1a2540'" />
+          </div>
+          <div class="grid md:grid-cols-2 gap-4 mb-6">
+            <input type="text" placeholder="Nombre de tu agencia" style="background:#060b14;border:1px solid #1a2540;border-radius:8px;padding:14px 16px;color:#e8edf5;font-size:14px;font-family:'Plus Jakarta Sans';outline:none;width:100%;transition:border-color 0.2s;" onfocus="this.style.borderColor='#00e87a44'" onblur="this.style.borderColor='#1a2540'" />
+            <select style="background:#060b14;border:1px solid #1a2540;border-radius:8px;padding:14px 16px;color:#6b7a99;font-size:14px;font-family:'Plus Jakarta Sans';outline:none;width:100%;transition:border-color 0.2s;" onfocus="this.style.borderColor='#00e87a44'" onblur="this.style.borderColor='#1a2540'">
+              <option>¿Cuántos influencers necesitas?</option>
+              <option>Hasta 50 (Micro)</option>
+              <option>Hasta 200 (Estándar)</option>
+              <option>Hasta 500 (Pro)</option>
+              <option>Más de 500 (Enterprise)</option>
+              <option>Aún no lo sé, necesito orientación</option>
+            </select>
+          </div>
+          <button class="btn-primary text-base py-4 w-full" style="font-size:16px; letter-spacing:-0.01em;">
+            Quiero que gestionen mi campaña →
+          </button>
+          <p style="font-size:12px;color:#4a5878;margin-top:12px;">
+            Propuesta personalizada en menos de 24 horas. Sin compromisos.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════ FOOTER ══ -->
+  <footer class="border-t border-border py-16">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid md:grid-cols-4 gap-10 mb-12">
+
+        <div class="md:col-span-2">
+          <div class="flex items-center gap-3 mb-5">
+            <div style="width:32px;height:32px;background:linear-gradient(135deg,#00e87a,#00d4ff);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-family:'Bebas Neue';font-size:18px;color:#060b14;">#</span>
+            </div>
+            <span style="font-family:'Bebas Neue';font-size:22px;letter-spacing:0.05em;" class="gradient-text">HASHGURU</span>
+          </div>
+          <p style="font-size:14px;color:#4a5878;line-height:1.7;max-width:320px;">
+            La plataforma SaaS que automatiza la gestión completa de campañas con influencers para agencias de marketing.
+          </p>
+          <div class="flex gap-3 mt-5">
+            <a href="#" style="width:36px;height:36px;background:#0d1420;border:1px solid #1a2540;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6b7a99;transition:all 0.2s;" onmouseover="this.style.borderColor='#00e87a44';this.style.color='#00e87a'" onmouseout="this.style.borderColor='#1a2540';this.style.color='#6b7a99'">𝕏</a>
+            <a href="#" style="width:36px;height:36px;background:#0d1420;border:1px solid #1a2540;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6b7a99;transition:all 0.2s;" onmouseover="this.style.borderColor='#00e87a44';this.style.color='#00e87a'" onmouseout="this.style.borderColor='#1a2540';this.style.color='#6b7a99'">in</a>
+            <a href="#" style="width:36px;height:36px;background:#0d1420;border:1px solid #1a2540;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#6b7a99;transition:all 0.2s;" onmouseover="this.style.borderColor='#00e87a44';this.style.color='#00e87a'" onmouseout="this.style.borderColor='#1a2540';this.style.color='#6b7a99'">▶</a>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-family:'JetBrains Mono';color:#4a5878;margin-bottom:16px;letter-spacing:0.05em;">PRODUCTO</div>
+          <div class="flex flex-col gap-3" style="font-size:14px;color:#6b7a99;">
+            <a href="#como-funciona" class="hover:text-text transition-colors">Cómo funciona</a>
+            <a href="#modulos" class="hover:text-text transition-colors">Módulos</a>
+            <a href="#metricas" class="hover:text-text transition-colors">Resultados</a>
+            <a href="#precios" class="hover:text-text transition-colors">Precios</a>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-family:'JetBrains Mono';color:#4a5878;margin-bottom:16px;letter-spacing:0.05em;">CONTACTO</div>
+          <div class="flex flex-col gap-3" style="font-size:14px;color:#6b7a99;">
+            <a href="#demo" class="hover:text-text transition-colors">Solicitar Demo</a>
+            <a href="#" class="hover:text-text transition-colors">Soporte</a>
+            <a href="#" class="hover:text-text transition-colors">Blog</a>
+            <a href="#" class="hover:text-text transition-colors">Términos y privacidad</a>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="h-divider mb-8"></div>
+
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4" style="font-size:12px;color:#4a5878;font-family:'JetBrains Mono';">
+        <span>© 2025 HASHGURU. Todos los derechos reservados.</span>
+        <div class="flex items-center gap-2">
+          <span class="animate-pulse-soft" style="color:#00e87a;">●</span>
+          <span>Sistema operativo · 143 campañas activas · 12,847 influencers en línea</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════ SCRIPTS ══ -->
+  <script>
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+    reveals.forEach(el => observer.observe(el));
+
+    // Play/Pause toggle
+    function togglePlay() {
+      const video = document.getElementById('heroVideo');
+      const icon = document.getElementById('playIcon');
+      const label = document.getElementById('playLabel');
+      if (video.paused) {
+        video.play();
+        icon.textContent = '⏸';
+        label.textContent = 'Pausar';
+      } else {
+        video.pause();
+        icon.textContent = '▶';
+        label.textContent = 'Reproducir';
+      }
+    }
+
+    // Sound toggle for hero video
+    function toggleSound() {
+      const video = document.getElementById('heroVideo');
+      const icon = document.getElementById('soundIcon');
+      const label = document.getElementById('soundLabel');
+      video.muted = !video.muted;
+      if (video.muted) {
+        icon.textContent = '🔇';
+        label.textContent = 'Sonido';
+      } else {
+        icon.textContent = '🔊';
+        label.textContent = 'Silenciar';
+      }
+    }
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // Nav active state
+    window.addEventListener('scroll', () => {
+      const nav = document.querySelector('nav');
+      if (window.scrollY > 50) {
+        nav.style.borderBottomColor = '#1a254088';
+      } else {
+        nav.style.borderBottomColor = '#1a2540';
+      }
+    });
+
+    // Animate quota progress bar on scroll
+    const progressObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const fill = entry.target.querySelector('.progress-fill');
+          if (fill) {
+            fill.style.width = fill.getAttribute('data-width') || '89%';
+          }
+        }
+      });
+    }, { threshold: 0.5 });
+
+    // Simple counter animation
+    function animateCounter(el, target, suffix = '') {
+      const duration = 2000;
+      const start = performance.now();
+      const startVal = 0;
+      const update = (time) => {
+        const elapsed = time - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(startVal + (target - startVal) * eased);
+        el.textContent = current.toLocaleString() + suffix;
+        if (progress < 1) requestAnimationFrame(update);
+      };
+      requestAnimationFrame(update);
+    }
+
+    // Intersection observer for counters
+    const counterObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting && !entry.target.dataset.animated) {
+          entry.target.dataset.animated = true;
+          const text = entry.target.textContent;
+          if (text.includes('100K')) animateCounter(entry.target, 100000, '+');
+          else if (text.includes('100+')) animateCounter(entry.target, 100, '+');
+          else if (text.includes('94%')) animateCounter(entry.target, 94, '%');
+          else if (text.includes('-80%')) {
+            entry.target.textContent = '-0%';
+            setTimeout(() => animateCounter(entry.target, 80, '%'), 100);
+            entry.target.textContent = '-80%';
+          }
+        }
+      });
+    }, { threshold: 0.5 });
+
+    document.querySelectorAll('.counter').forEach(el => counterObserver.observe(el));
+
+    // Form submit simulation
+    document.querySelector('button.btn-primary').addEventListener('click', function() {
+      const original = this.textContent;
+      this.textContent = '✓ ¡Demo solicitada! Te contactaremos pronto.';
+      this.style.background = '#0a4a24';
+      this.style.color = '#00e87a';
+      setTimeout(() => {
+        this.textContent = original;
+        this.style.background = '#00e87a';
+        this.style.color = '#060b14';
+      }, 4000);
+    });
+  </script>
+
+</body>
+</html>
